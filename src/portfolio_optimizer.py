@@ -12,25 +12,7 @@ def equal_weight(n: int) -> np.ndarray:
 
 
 def min_variance_weights(returns: pd.DataFrame) -> np.ndarray:
-    """
-    Long-only minimum-variance portfolio.
-    Uses ONLY the return window you pass in (no peeking outside).
-    """
-    cov = returns.cov().values
-    n = returns.shape[1]
-    w0 = equal_weight(n)
-
-    result = minimize(
-        lambda w: float(w @ cov @ w),
-        w0,
-        method="SLSQP",
-        bounds=tuple((0.0, 1.0) for _ in range(n)),
-        constraints={"type": "eq", "fun": lambda w: np.sum(w) - 1.0},
-        options={"ftol": 1e-14, "maxiter": 1000},
-    )
-
-    w = np.clip(result.x, 0.0, None)
-    return w / w.sum()
+    return min_variance_from_cov(returns.cov())
 
 
 def max_sharpe_weights(
@@ -61,6 +43,29 @@ def max_sharpe_weights(
         bounds=tuple((0.0, 1.0) for _ in range(n)),
         constraints={"type": "eq", "fun": lambda w: np.sum(w) - 1.0},
         options={"ftol": 1e-14, "maxiter": 1000},
+    )
+
+    w = np.clip(result.x, 0.0, None)
+    return w / w.sum()
+
+def min_variance_from_cov(cov: pd.DataFrame | np.ndarray) -> np.ndarray:
+    """Long-only min-variance given a covariance matrix."""
+
+    if isinstance(cov, pd.DataFrame):
+        cov_arr = cov.values
+    else:
+        cov_arr = np.asarray(cov, dtype=float)
+
+    n = cov_arr.shape[0]
+    w0 = equal_weight(n)
+
+    result = minimize(
+        lambda w: float(w @ cov_arr @ w),
+        w0,
+        method="SLSQP",
+        bounds=tuple((0.0,1.0) for _ in range(n)),
+        constraints={"type":"eq", "fun": lambda w: np.sum(w)-1.0},
+        options={"ftol": 1e-14, "maxiter": 1000}
     )
 
     w = np.clip(result.x, 0.0, None)
