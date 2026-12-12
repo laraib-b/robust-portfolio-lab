@@ -1,10 +1,10 @@
-"""Walk-forward backtesting utilities — to be implemented in Project 2."""
+"""Walk-forward backtesting utilities."""
 
 from __future__ import annotations
 
-# TODO: rolling estimation / rebalance engine (gross and net of costs)
 import numpy as np
 import pandas as pd
+
 
 def backtest_with_costs(
     returns: pd.DataFrame,
@@ -15,6 +15,7 @@ def backtest_with_costs(
 ) -> tuple[pd.Series, float]:
     """
     Walk-forward backtest.
+
     weight_fn(returns_window) -> 1d weights aligned to returns.columns
     """
     portfolio_returns = []
@@ -24,7 +25,7 @@ def backtest_with_costs(
 
     while i < len(returns):
         est = returns.iloc[i - estimation_window : i]
-        if len (est) < estimation_window:
+        if len(est) < estimation_window:
             break
 
         w = np.asarray(weight_fn(est), dtype=float)
@@ -40,7 +41,6 @@ def backtest_with_costs(
 
         hold_end = min(i + rebalance_every, len(returns))
         hold = returns.iloc[i:hold_end]
-
         if hold.empty:
             break
 
@@ -53,6 +53,4 @@ def backtest_with_costs(
 
     out = pd.concat(portfolio_returns).sort_index()
     avg_to = float(np.mean(turnovers)) if turnovers else 0.0
-
     return out, avg_to
-
